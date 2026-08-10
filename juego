@@ -1,0 +1,450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXOS — Playtest humano</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, 'Segoe UI', sans-serif; background: linear-gradient(135deg, #0f0c29, #302b63); color: #fff; min-height: 100vh; display: flex; flex-direction: column; align-items: center; padding: 16px; }
+  h1 { font-size: 1.9rem; letter-spacing: 3px; }
+  .sub { opacity: .7; font-size: .85rem; margin: 4px 0 12px; }
+  .match { font-size: .95rem; margin-bottom: 12px; background: rgba(0,0,0,.3); padding: 6px 16px; border-radius: 8px; }
+  .match b { color: #f1c40f; }
+
+  .info { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-bottom: 12px; }
+  .panel-j { background: rgba(255,255,255,.05); border: 2px solid transparent; border-radius: 10px; padding: 10px 16px; min-width: 180px; text-align: center; transition: all .3s; }
+  .panel-j.activo { transform: scale(1.04); }
+  .panel-j.p0.activo { border-color: #e74c3c; box-shadow: 0 0 18px rgba(231,76,60,.5); }
+  .panel-j.p1.activo { border-color: #3498db; box-shadow: 0 0 18px rgba(52,152,219,.5); }
+  .panel-j h3 { font-size: .95rem; margin-bottom: 4px; }
+  .score-vivo { font-size: 1.6rem; font-weight: bold; color: #f1c40f; }
+  .desglose { font-size: .72rem; opacity: .75; margin-top: 2px; }
+  .stock { display: flex; gap: 6px; justify-content: center; margin-top: 6px; font-size: .85rem; }
+  .stock-item { background: rgba(0,0,0,.3); padding: 2px 8px; border-radius: 5px; }
+
+  .selector { display: flex; gap: 10px; margin-bottom: 10px; flex-wrap: wrap; justify-content: center; }
+  .btn-tipo { padding: 10px 16px; background: rgba(255,255,255,.1); color: #fff; border: 2px solid rgba(255,255,255,.2); border-radius: 8px; cursor: pointer; font-size: .9rem; display: flex; align-items: center; gap: 6px; }
+  .btn-tipo.activo { background: #f39c12; color: #2c3e50; border-color: #f1c40f; font-weight: bold; }
+  .btn-tipo:disabled { opacity: .3; cursor: not-allowed; }
+  .btn-simbolo { font-size: 1.2rem; }
+
+  .mensaje { min-height: 1.4rem; color: #f1c40f; font-size: .95rem; margin-bottom: 10px; text-align: center; max-width: 560px; }
+
+  .tablero { display: grid; grid-template-columns: repeat(6, 56px); grid-template-rows: repeat(6, 56px); gap: 3px; background: rgba(0,0,0,.4); padding: 10px; border-radius: 12px; }
+  .casilla { width: 56px; height: 56px; background: #34495e; border-radius: 5px; display: flex; align-items: center; justify-content: center; cursor: not-allowed; transition: all .15s; }
+  .casilla.c0 { background: rgba(231,76,60,.28); }
+  .casilla.c1 { background: rgba(52,152,219,.28); }
+  .casilla.cx { background: rgba(155,89,182,.4); }
+  .casilla.valida { background: rgba(46,204,113,.45); cursor: pointer; }
+  .casilla.valida:hover { background: rgba(46,204,113,.7); transform: scale(1.07); }
+  .pieza { width: 38px; height: 38px; border-radius: 50%; color: #fff; font-weight: bold; font-size: 1.25rem; display: flex; align-items: center; justify-content: center; border: 2px solid rgba(255,255,255,.35); box-shadow: 0 3px 8px rgba(0,0,0,.4); }
+
+  .leyenda-tablero { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; margin-top: 10px; font-size: .75rem; opacity: .9; }
+  .leyenda-item { display: flex; align-items: center; gap: 5px; }
+  .lc { width: 14px; height: 14px; border-radius: 3px; }
+
+  .controles { display: flex; gap: 10px; align-items: center; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  .btn-accion { padding: 8px 18px; border-radius: 6px; cursor: pointer; font-size: .9rem; background: transparent; color: #e67e22; border: 1px solid #e67e22; }
+  .btn-accion:hover { background: rgba(230,126,34,.2); }
+  .btn-accion.gris { color: #aaa; border-color: #666; }
+  select { background: #1e2749; color: #fff; border: 1px solid #444; border-radius: 6px; padding: 6px 8px; }
+
+  /* ---------- REGLAS ---------- */
+  .reglas-panel { margin-top: 18px; max-width: 760px; width: 100%; background: rgba(0,0,0,.3); border: 1px solid rgba(255,255,255,.15); border-radius: 12px; padding: 18px; }
+  .reglas-panel h2 { color: #f1c40f; font-size: 1.1rem; margin-bottom: 12px; text-align: center; letter-spacing: 1px; }
+  .reglas-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .regla-bloque { background: rgba(255,255,255,.04); border-radius: 8px; padding: 12px; font-size: .85rem; line-height: 1.65; }
+  .regla-bloque h3 { color: #f1c40f; font-size: .9rem; margin-bottom: 6px; }
+  .regla-bloque ul { padding-left: 18px; }
+  .regla-bloque li { margin: 4px 0; }
+  .regla-bloque b { color: #fff; }
+  .piezas-regla { display: flex; flex-direction: column; gap: 10px; }
+  .pieza-regla { display: flex; align-items: center; gap: 12px; }
+  .pieza-regla .nombre { font-weight: bold; }
+  .mini { display: grid; gap: 2px; flex-shrink: 0; }
+  .mini.c3 { grid-template-columns: repeat(3, 13px); }
+  .mini.c5 { grid-template-columns: repeat(5, 13px); }
+  .mc { width: 13px; height: 13px; border-radius: 3px; background: #2b3648; }
+  .mc.x { background: rgba(46,204,113,.65); }
+  .mc.p { background: #f39c12; }
+
+  .modal { position: fixed; inset: 0; background: rgba(0,0,0,.85); display: none; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+  .modal.activo { display: flex; }
+  .modal-contenido { background: linear-gradient(135deg, #2c3e50, #34495e); border: 2px solid #f1c40f; border-radius: 16px; padding: 28px; text-align: center; max-width: 480px; width: 100%; }
+  .modal-contenido h2 { color: #f1c40f; margin-bottom: 14px; }
+  .final-scores { display: flex; gap: 12px; justify-content: center; margin: 14px 0; }
+  .fs { flex: 1; padding: 12px; border-radius: 10px; }
+  .fs.p0 { background: rgba(231,76,60,.15); border: 1px solid #e74c3c; }
+  .fs.p1 { background: rgba(52,152,219,.15); border: 1px solid #3498db; }
+  .fs.ganador { border-color: #f1c40f; box-shadow: 0 0 16px rgba(241,196,15,.5); }
+  .fs .num { font-size: 2rem; font-weight: bold; color: #f1c40f; }
+  .fs .det { font-size: .75rem; opacity: .8; margin-top: 4px; }
+  .modal button { padding: 12px 26px; background: #f39c12; color: #2c3e50; border: none; border-radius: 8px; font-weight: bold; cursor: pointer; margin-top: 12px; font-size: 1rem; }
+
+  @media (max-width: 640px) {
+    .tablero { grid-template-columns: repeat(6, 46px); grid-template-rows: repeat(6, 46px); }
+    .casilla { width: 46px; height: 46px; }
+    .pieza { width: 32px; height: 32px; font-size: 1.05rem; }
+    .panel-j { min-width: 150px; }
+  }
+</style>
+</head>
+<body>
+
+<h1>⬡ NEXOS</h1>
+<div class="sub">Juego abstracto de control territorial · versión de mesa</div>
+<div class="match" id="match"></div>
+
+<div class="info">
+  <div class="panel-j p0" id="panel-0">
+    <h3>🔴 Jugador 1</h3>
+    <div class="score-vivo" id="score-0">0</div>
+    <div class="desglose" id="desglose-0"></div>
+    <div class="stock" id="stock-0"></div>
+  </div>
+  <div class="panel-j p1" id="panel-1">
+    <h3>🔵 Jugador 2</h3>
+    <div class="score-vivo" id="score-1">0</div>
+    <div class="desglose" id="desglose-1"></div>
+    <div class="stock" id="stock-1"></div>
+  </div>
+</div>
+
+<div class="selector" id="selector"></div>
+<div class="mensaje" id="mensaje"></div>
+<div class="tablero" id="tablero"></div>
+
+<div class="leyenda-tablero">
+  <div class="leyenda-item"><div class="lc" style="background:#34495e;"></div>Libre</div>
+  <div class="leyenda-item"><div class="lc" style="background:rgba(231,76,60,.4);"></div>Control J1</div>
+  <div class="leyenda-item"><div class="lc" style="background:rgba(52,152,219,.4);"></div>Control J2</div>
+  <div class="leyenda-item"><div class="lc" style="background:rgba(155,89,182,.5);"></div>Disputada (bloqueada)</div>
+  <div class="leyenda-item"><div class="lc" style="background:rgba(46,204,113,.6);"></div>Tu colocación válida</div>
+</div>
+
+<div class="controles">
+  <button class="btn-accion" onclick="pasarTurno()">⏭ Pasar turno</button>
+  <button class="btn-accion gris" onclick="reiniciarPartida()">↻ Reiniciar (no cuenta)</button>
+  <label style="font-size:.85rem;">Komi 2.º jugador:
+    <select id="komi" onchange="cambioKomi()">
+      <option value="0">0</option><option value="0.5">+0.5</option>
+      <option value="1">+1</option><option value="1.5">+1.5</option>
+      <option value="2" selected>+2</option><option value="2.5">+2.5</option>
+      <option value="3">+3</option>
+    </select>
+  </label>
+</div>
+
+<!-- ================= REGLAS ================= -->
+<div class="reglas-panel">
+  <h2>📜 REGLAS DE NEXOS</h2>
+  <div class="reglas-grid">
+
+    <div class="regla-bloque">
+      <h3>1 · OBJETIVO</h3>
+      Terminar con más puntos que tu rival.<br>
+      • <b>1 punto</b> por cada pieza tuya en el tablero.<br>
+      • <b>2 puntos</b> por cada casilla <b>vacía</b> que controles <b>solo vos</b>.<br>
+      • El que juega <b>segundo</b> suma el <b>komi</b> (<span id="komi-regla">+2</span>).
+    </div>
+
+    <div class="regla-bloque">
+      <h3>2 · TUS 9 FICHAS Y LO QUE CONTROLAN</h3>
+      <div class="piezas-regla">
+        <div class="pieza-regla">
+          <div class="mini c3">
+            <div class="mc"></div><div class="mc x"></div><div class="mc"></div>
+            <div class="mc x"></div><div class="mc p"></div><div class="mc x"></div>
+            <div class="mc"></div><div class="mc x"></div><div class="mc"></div>
+          </div>
+          <div><span class="nombre" style="color:#e67e22;">✚ Guardián ×3</span><br>Controla las 4 casillas ortogonales vecinas.</div>
+        </div>
+        <div class="pieza-regla">
+          <div class="mini c3">
+            <div class="mc x"></div><div class="mc"></div><div class="mc x"></div>
+            <div class="mc"></div><div class="mc p"></div><div class="mc"></div>
+            <div class="mc x"></div><div class="mc"></div><div class="mc x"></div>
+          </div>
+          <div><span class="nombre" style="color:#9b59b6;">✖ Centinela ×3</span><br>Controla las 4 casillas diagonales vecinas.</div>
+        </div>
+        <div class="pieza-regla">
+          <div class="mini c5">
+            <div class="mc"></div><div class="mc"></div><div class="mc x"></div><div class="mc"></div><div class="mc"></div>
+            <div class="mc"></div><div class="mc"></div><div class="mc"></div><div class="mc"></div><div class="mc"></div>
+            <div class="mc x"></div><div class="mc"></div><div class="mc p"></div><div class="mc"></div><div class="mc x"></div>
+            <div class="mc"></div><div class="mc"></div><div class="mc"></div><div class="mc"></div><div class="mc"></div>
+            <div class="mc"></div><div class="mc"></div><div class="mc x"></div><div class="mc"></div><div class="mc"></div>
+          </div>
+          <div><span class="nombre" style="color:#16a085;">⊕ Vigía ×3</span><br>Controla las 4 casillas a salto de 2 en cruz.</div>
+        </div>
+      </div>
+      <div style="margin-top:8px; font-size:.75rem; opacity:.8;">Verde = casilla controlada · Naranja = la ficha.</div>
+    </div>
+
+    <div class="regla-bloque">
+      <h3>3 · TU TURNO</h3>
+      <ul>
+        <li>Elegí una ficha y colocala en una casilla <b>vacía</b> que esté <b>libre</b> (oscura) o <b>controlada por vos</b> (tu color).</li>
+        <li><b>No podés</b> colocar en casillas controladas por el rival (su color) ni en <b>disputadas</b> (morado, controladas por ambos).</li>
+        <li>El control se recalcula al instante: cada ficha tuya pinta sus casillas.</li>
+        <li>Si no tenés ninguna casilla válida, pasás (solo o automático).</li>
+      </ul>
+    </div>
+
+    <div class="regla-bloque">
+      <h3>4 · FIN Y PUNTUACIÓN</h3>
+      <ul>
+        <li>La partida termina con <b>dos pases seguidos</b> o cuando ambos agotan sus 9 fichas.</li>
+        <li>Casillas vacías controladas por <b>un solo</b> jugador: +2 para él. Disputadas o libres: 0.</li>
+        <li>Sumá piezas + territorio + komi si jugaste segundo. El mayor gana.</li>
+        <li>La <b>próxima partida la arranca el otro</b> jugador.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-contenido">
+    <h2 id="m-titulo"></h2>
+    <div class="final-scores" id="m-scores"></div>
+    <p id="m-texto" style="font-size:.85rem; opacity:.8;"></p>
+    <button onclick="siguientePartida()">Siguiente partida →</button>
+  </div>
+</div>
+
+<script>
+const COLS = 6, N = 36, VT = 2;
+const TIPOS = ['G','C','V'];
+const DATOS = { G:{n:'Guardián',s:'✚',c:'#e67e22'}, C:{n:'Centinela',s:'✖',c:'#9b59b6'}, V:{n:'Vigía',s:'⊕',c:'#16a085'} };
+const COLOR = ['#e74c3c','#3498db'];
+
+const estado = {
+  tablero: Array(N).fill(null),
+  stock: [{G:3,C:3,V:3},{G:3,C:3,V:3}],
+  actual: 0, primero: 0,
+  pases: 0, fin: false, tipoSel: null,
+  triunfos: [0,0], empates: 0, juegos: 0
+};
+
+function objetivos(i,t){
+  const r=[], f=(i/COLS)|0, c=i%COLS;
+  if(t==='G'){ if(f>0)r.push(i-6); if(f<5)r.push(i+6); if(c>0)r.push(i-1); if(c<5)r.push(i+1); }
+  if(t==='C'){ if(f>0&&c>0)r.push(i-7); if(f>0&&c<5)r.push(i-5); if(f<5&&c>0)r.push(i+5); if(f<5&&c<5)r.push(i+7); }
+  if(t==='V'){ if(f>1)r.push(i-12); if(f<4)r.push(i+12); if(c>1)r.push(i-2); if(c<4)r.push(i+2); }
+  return r;
+}
+function mapaControl(tab){
+  const c0=new Uint8Array(N), c1=new Uint8Array(N);
+  for(let k=0;k<N;k++){
+    const p=tab[k]; if(!p) continue;
+    for(const d of objetivos(k,p.t)){ if(p.j===0)c0[d]++; else c1[d]++; }
+  }
+  return {c0,c1};
+}
+function ctrlEn(map,i){
+  const a=map.c0[i]>0, b=map.c1[i]>0;
+  return a&&b?'X':a?0:b?1:null;
+}
+function puntuacion(tab){
+  const pts=[0,0], det=[{p:0,t:0},{p:0,t:0}];
+  const map=mapaControl(tab);
+  for(let i=0;i<N;i++){
+    const p=tab[i];
+    if(p){ pts[p.j]++; det[p.j].p++; }
+    else{
+      const c=ctrlEn(map,i);
+      if(c===0){pts[0]+=VT;det[0].t++;}
+      else if(c===1){pts[1]+=VT;det[1].t++;}
+    }
+  }
+  return {pts,det};
+}
+function komi(){ return +document.getElementById('komi').value; }
+function segundo(){ return 1 - estado.primero; }
+function scoreConKomi(pts){
+  const out=[pts[0],pts[1]];
+  out[segundo()]+=komi();
+  return out;
+}
+function casillaValida(tab,map,i,j){
+  if(tab[i]) return false;
+  const c=ctrlEn(map,i);
+  return c===null||c===j;
+}
+function hayJugadas(j){
+  const map=mapaControl(estado.tablero);
+  for(const t of TIPOS){
+    if(estado.stock[j][t]<=0) continue;
+    for(let i=0;i<N;i++){
+      if(casillaValida(estado.tablero,map,i,j)) return true;
+    }
+  }
+  return false;
+}
+function cambioKomi(){
+  document.getElementById('komi-regla').textContent='+'+komi();
+  render();
+}
+
+function render(){
+  const map=mapaControl(estado.tablero);
+  const {pts,det}=puntuacion(estado.tablero);
+  const conK=scoreConKomi(pts);
+
+  document.getElementById('match').innerHTML=
+    '🔴 <b>'+estado.triunfos[0]+'</b> · empates '+estado.empates+' · 🔵 <b>'+estado.triunfos[1]+'</b> &nbsp;—&nbsp; '+estado.juegos+' partida(s)';
+
+  for(let j=0;j<2;j++){
+    document.getElementById('panel-'+j).classList.toggle('activo', j===estado.actual && !estado.fin);
+    document.getElementById('score-'+j).textContent=conK[j];
+    let d=det[j].p+' pieza(s) + '+det[j].t+' terr ×2';
+    if(j===segundo() && komi()>0) d+=' + komi '+komi();
+    document.getElementById('desglose-'+j).textContent=d;
+    const st=document.getElementById('stock-'+j);
+    st.innerHTML='';
+    for(const t of TIPOS){
+      const div=document.createElement('div');
+      div.className='stock-item';
+      div.style.opacity=estado.stock[j][t]===0?'.35':'1';
+      div.style.color=DATOS[t].c;
+      div.textContent=DATOS[t].s+estado.stock[j][t];
+      st.appendChild(div);
+    }
+  }
+
+  const validas=new Set();
+  if(estado.tipoSel && !estado.fin && estado.stock[estado.actual][estado.tipoSel]>0){
+    for(let i=0;i<N;i++){
+      if(casillaValida(estado.tablero,map,i,estado.actual)) validas.add(i);
+    }
+  }
+
+  const tb=document.getElementById('tablero');
+  tb.innerHTML='';
+  for(let i=0;i<N;i++){
+    const d=document.createElement('div');
+    d.className='casilla';
+    const c=ctrlEn(map,i);
+    if(c===0)d.classList.add('c0');
+    if(c===1)d.classList.add('c1');
+    if(c==='X')d.classList.add('cx');
+    const p=estado.tablero[i];
+    if(p){
+      const pz=document.createElement('div');
+      pz.className='pieza';
+      pz.style.background=COLOR[p.j];
+      pz.textContent=DATOS[p.t].s;
+      d.appendChild(pz);
+    } else if(validas.has(i)){
+      d.classList.add('valida');
+      d.onclick=()=>colocar(i);
+    }
+    tb.appendChild(d);
+  }
+
+  const sel=document.getElementById('selector');
+  sel.innerHTML='';
+  if(!estado.fin){
+    for(const t of TIPOS){
+      const b=document.createElement('button');
+      b.className='btn-tipo';
+      const cant=estado.stock[estado.actual][t];
+      b.innerHTML='<span class="btn-simbolo" style="color:'+DATOS[t].c+'">'+DATOS[t].s+'</span> '+DATOS[t].n+' ('+cant+')';
+      b.disabled=cant===0;
+      b.onclick=()=>{ estado.tipoSel=t; render(); mensaje(); };
+      if(estado.tipoSel===t) b.classList.add('activo');
+      sel.appendChild(b);
+    }
+  }
+}
+
+function mensaje(txt){
+  const m=document.getElementById('mensaje');
+  if(txt){ m.textContent=txt; return; }
+  if(!estado.tipoSel) m.textContent='Turno de Jugador '+(estado.actual+1)+'. Elegí una ficha.';
+  else m.textContent='Hacé clic en una casilla verde para colocar.';
+}
+
+function colocar(i){
+  const j=estado.actual, t=estado.tipoSel;
+  const map=mapaControl(estado.tablero);
+  if(!casillaValida(estado.tablero,map,i,j) || estado.stock[j][t]<=0) return;
+  estado.tablero[i]={j,t};
+  estado.stock[j][t]--;
+  estado.pases=0;
+  estado.tipoSel=null;
+
+  const s0=Object.values(estado.stock[0]).reduce((a,b)=>a+b,0);
+  const s1=Object.values(estado.stock[1]).reduce((a,b)=>a+b,0);
+  if(s0+s1===0){ terminar('stock agotado'); return; }
+
+  estado.actual=1-j;
+  const auto=autoPase();
+  render();
+  if(!estado.fin && !auto) mensaje();
+}
+
+function autoPase(){
+  let paso=false;
+  while(!estado.fin && !hayJugadas(estado.actual)){
+    const sinJugadas=estado.actual+1;
+    estado.pases++;
+    if(estado.pases>=2){ terminar('doble pase'); return true; }
+    estado.actual=1-estado.actual;
+    mensaje('Jugador '+sinJugadas+' sin casillas válidas → pasa automáticamente. Turno de Jugador '+(estado.actual+1)+'.');
+    paso=true;
+  }
+  return paso;
+}
+
+function pasarTurno(){
+  if(estado.fin) return;
+  const quien=estado.actual+1;
+  estado.pases++;
+  estado.tipoSel=null;
+  if(estado.pases>=2){ terminar('doble pase'); return; }
+  estado.actual=1-estado.actual;
+  const auto=autoPase();
+  render();
+  if(!estado.fin && !auto) mensaje('Jugador '+quien+' pasó. Turno de Jugador '+(estado.actual+1)+'.');
+}
+
+function terminar(motivo){
+  estado.fin=true;
+  estado.juegos++;
+  const {pts,det}=puntuacion(estado.tablero);
+  const conK=scoreConKomi(pts);
+  const g=conK[0]>conK[1]?0:conK[1]>conK[0]?1:-1;
+  if(g===-1) estado.empates++;
+  else estado.triunfos[g]++;
+
+  document.getElementById('m-titulo').textContent= g===-1?'🤝 Empate':'🏆 ¡Ganó Jugador '+(g+1)+'!';
+  document.getElementById('m-scores').innerHTML=
+    '<div class="fs p0 '+(g===0?'ganador':'')+'"><div>Jugador 1</div><div class="num">'+conK[0]+'</div>'+
+    '<div class="det">'+det[0].p+' piezas + '+det[0].t+' territorio'+(segundo()===0&&komi()>0?' + komi':'')+'</div></div>'+
+    '<div class="fs p1 '+(g===1?'ganador':'')+'"><div>Jugador 2</div><div class="num">'+conK[1]+'</div>'+
+    '<div class="det">'+det[1].p+' piezas + '+det[1].t+' territorio'+(segundo()===1&&komi()>0?' + komi':'')+'</div></div>';
+  document.getElementById('m-texto').textContent='Fin por '+motivo+'. La próxima partida la arranca el Jugador '+(1-estado.primero+1)+'.';
+  render();
+  document.getElementById('modal').classList.add('activo');
+}
+
+function siguientePartida(){
+  document.getElementById('modal').classList.remove('activo');
+  estado.primero=1-estado.primero;
+  reiniciarPartida();
+}
+function reiniciarPartida(){
+  estado.tablero=Array(N).fill(null);
+  estado.stock=[{G:3,C:3,V:3},{G:3,C:3,V:3}];
+  estado.actual=estado.primero;
+  estado.pases=0; estado.fin=false; estado.tipoSel=null;
+  render();
+  mensaje('Arranca el Jugador '+(estado.actual+1)+'. Elegí una ficha.');
+}
+reiniciarPartida();
+</script>
+</body>
+</html>
